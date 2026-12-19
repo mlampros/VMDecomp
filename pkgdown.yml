@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   variatonal_mode_decomposition: variatonal_mode_decomposition.html
-last_built: 2026-12-19T18:43Z
+last_built: 2026-12-19T18:45Z
 urls:
   reference: https://mlampros.github.io/VMDecomp/reference
   article: https://mlampros.github.io/VMDecomp/articles
