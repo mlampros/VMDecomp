@@ -563,7 +563,7 @@ namespace vmdR {
 
           for (arma::uword z = 0; z < K; z++) {
             omegaDiff += arma::accu(arma::sum(arma::abs(arma::pow(omega.row(n) - omega.row(n-1), 2.0))));
-            uDiff_inner += arma::accu(arma::sum(1.0 / (Hx * Hy) * (u_hat.slice(k) - u_hat_old.slice(k)) % arma::conj((u_hat.slice(k) - u_hat_old.slice(k)))));
+            uDiff_inner += arma::accu(arma::sum(1.0 / (Hx * Hy) * (u_hat.slice(z) - u_hat_old.slice(z)) % arma::conj((u_hat.slice(z) - u_hat_old.slice(z)))));
           }
 
           uDiff = std::abs(uDiff_inner);
