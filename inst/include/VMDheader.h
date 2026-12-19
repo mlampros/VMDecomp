@@ -240,6 +240,9 @@ namespace vmdR {
         if (std::isnan(tol)) {
           Rcpp::stop("The 'tol' parameter must not be a missing value!");
         }
+        if (K < 1) {
+          Rcpp::stop("The 'K' parameter must be at least 1!");
+        }
 
         // Period and sampling frequency of input signal
         arma::uword save_T = signal.n_elem;
