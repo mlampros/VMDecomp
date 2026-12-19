@@ -19,10 +19,9 @@ RUN export DEBIAN_FRONTEND=noninteractive; apt-get -y update && \
  rm -rf /var/lib/apt/lists/*
 
 ADD http://www.random.org/strings/?num=10&len=8&digits=on&upperalpha=on&loweralpha=on&unique=on&format=plain&rnd=new uuid
-
 ARG BUILD_DATE
-RUN echo "$BUILD_DATE"
 
+RUN echo "$BUILD_DATE"
 RUN R -e "remotes::install_github('mlampros/VMDecomp', upgrade = 'never', dependencies = FALSE, repos = 'https://cloud.r-project.org/')"
 
 ENV USER=rstudio
