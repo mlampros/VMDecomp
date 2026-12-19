@@ -216,8 +216,8 @@ If you use the **VMDecomp** R package in your paper or research please cite both
 @Manual{,
   title = {{VMDecomp}: Variational Mode Decomposition using R},
   author = {Lampros Mouselimis},
-  year = {2025},
-  note = {R package version 1.0.2},
+  year = {2026},
+  note = {R package version 1.0.3},
   url = {https://CRAN.R-project.org/package=VMDecomp},
 }
 ```
