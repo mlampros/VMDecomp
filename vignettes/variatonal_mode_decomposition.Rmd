@@ -158,34 +158,34 @@ res_2d = vmd(data = data,
 # --------------------------------
 # The 2-dimensional VMD starts ...
 # --------------------------------
-# Iteration: 10  uDiff: 42.7451  omegaDiff: 0.00012395
-# Iteration: 20  uDiff: 1.05264  omegaDiff: 1.15039e-09
-# Iteration: 30  uDiff: 0.31892  omegaDiff: 4.14469e-10
-# Iteration: 40  uDiff: 0.117648  omegaDiff: 1.45234e-10
-# Iteration: 50  uDiff: 0.0491776  omegaDiff: 6.399e-11
-# Iteration: 60  uDiff: 0.0222704  omegaDiff: 3.33701e-11
-# Iteration: 70  uDiff: 0.0106591  omegaDiff: 1.87647e-11
-# Iteration: 80  uDiff: 0.0053165  omegaDiff: 1.08343e-11
-# Iteration: 90  uDiff: 0.00273909  omegaDiff: 6.30121e-12
+# Iteration: 10  uDiff: 10513.1  omegaDiff: 0.00012395
+# Iteration: 20  uDiff: 5.92034  omegaDiff: 1.15039e-09
+# Iteration: 30  uDiff: 0.506093  omegaDiff: 4.14469e-10
+# Iteration: 40  uDiff: 0.0610519  omegaDiff: 1.45234e-10
+# Iteration: 50  uDiff: 0.0144379  omegaDiff: 6.399e-11
+# Iteration: 60  uDiff: 0.00570377  omegaDiff: 3.33701e-11
+# Iteration: 70  uDiff: 0.00273038  omegaDiff: 1.87647e-11
+# Iteration: 80  uDiff: 0.00140318  omegaDiff: 1.08343e-11
+# Iteration: 90  uDiff: 0.000750211  omegaDiff: 6.30121e-12
 # ............
-# Iteration: 250  uDiff: 6.31694e-07  omegaDiff: 1.22605e-15
-# Iteration: 260  uDiff: 4.33964e-07  omegaDiff: 8.05652e-16
-# Iteration: 270  uDiff: 3.08055e-07  omegaDiff: 5.66624e-16
-# Iteration: 280  uDiff: 2.26559e-07  omegaDiff: 4.31241e-16
-# Iteration: 290  uDiff: 1.728e-07  omegaDiff: 3.54727e-16
-# Iteration: 300  uDiff: 1.36554e-07  omegaDiff: 3.11406e-16
-# Iteration: 310  uDiff: 1.11508e-07  omegaDiff: 2.86634e-16
+# Iteration: 320  uDiff: 2.35496e-07  omegaDiff: 2.72126e-16
+# Iteration: 330  uDiff: 2.04114e-07  omegaDiff: 2.63239e-16
+# Iteration: 340  uDiff: 1.77893e-07  omegaDiff: 2.57403e-16
+# Iteration: 350  uDiff: 1.5579e-07  omegaDiff: 2.53218e-16
+# Iteration: 360  uDiff: 1.37014e-07  omegaDiff: 2.4994e-16
+# Iteration: 370  uDiff: 1.20958e-07  omegaDiff: 2.47179e-16
+# Iteration: 380  uDiff: 1.0715e-07  omegaDiff: 2.44742e-16
 # -----------------------------------------
-# The algorithm converged in iteration: 317
+# The algorithm converged in iteration: 386
 # -----------------------------------------
-# Elapsed time: 0 hours and 0 minutes and 41 seconds.
+# Elapsed time: 0 hours and 1 minutes and 37 seconds.
 
 end_dims = dim(res_2d$u)[3]
 str(res_2d)
 # List of 3
-#  $ u    : num [1:256, 1:256, 1:5] 3.16e-05 1.80e-05 -3.32e-06 -3.17e-05 -6.32e-05 ...
-#  $ u_hat: cplx [1:256, 1:256, 1:5] 7.65e-04+0.00i -6.63e-04-3.28e-04i 7.74e-04-3.15e-04i ...
-#  $ omega: num [1:317, 1:2, 1:5] 0 0 0 0 0 0 0 0 0 0 ...
+#  $ u    : num [1:256, 1:256, 1:5] 3.17e-05 1.80e-05 -3.27e-06 -3.17e-05 -6.32e-05 ...
+#  $ u_hat: cplx [1:256, 1:256, 1:5] 0.000921+0i -0.000755-0.000374i 0.000881-0.000359i ...
+#  $ omega: num [1:386, 1:2, 1:5] 0 0 0 0 0 0 0 0 0 0 ...
 
 ```
 
@@ -200,11 +200,11 @@ res_2d_lst = append(res_2d_lst, list(data), after = 0)
 str(res_2d_lst)
 # List of 6
 #  $ : num [1:256, 1:256] 0 0 0 0 0 0 0 0 0 0 ...
-#  $ : num [1:256, 1:256] 3.16e-05 1.80e-05 -3.32e-06 -3.17e-05 -6.32e-05 ...
-#  $ : num [1:256, 1:256] -4.36e-05 -3.08e-05 -1.19e-05 2.28e-05 6.01e-05 ...
-#  $ : num [1:256, 1:256] -2.67e-07 2.53e-06 1.03e-06 1.94e-06 2.44e-07 ...
-#  $ : num [1:256, 1:256] 3.31e-06 1.21e-06 2.15e-06 1.66e-07 4.97e-07 ...
-#  $ : num [1:256, 1:256] 6.72e-06 9.27e-06 1.14e-05 8.79e-06 1.45e-06 ...
+#  $ : num [1:256, 1:256] 3.17e-05 1.80e-05 -3.27e-06 -3.17e-05 -6.32e-05 ...
+#  $ : num [1:256, 1:256] -4.38e-05 -3.06e-05 -1.21e-05 2.30e-05 5.99e-05 ...
+#  $ : num [1:256, 1:256] -3.33e-07 2.63e-06 9.19e-07 2.04e-06 1.49e-07 ...
+#  $ : num [1:256, 1:256] 3.54e-06 1.20e-06 2.19e-06 -2.28e-08 5.57e-07 ...
+#  $ : num [1:256, 1:256] 6.62e-06 9.17e-06 1.15e-05 8.92e-06 1.49e-06 ...
 
 
 init_plt = OpenImageR::GaborFeatureExtract$new()
