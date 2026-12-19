@@ -102,8 +102,18 @@ testthat::test_that("the 2-dimensional modes equal the reference for K, DC, init
   for (n in c(9, 12)) {
     x = disc_and_waves(n)
     for (K in 1:4) {
-      for (DC in c(FALSE, TRUE)) expect_same_vmd_2d(x, 500, 0, K, DC, 0, 1e-4)
+      for (DC in c(FALSE, TRUE)) {
+        if (K < 4 || DC) expect_same_vmd_2d(x, 500, 0, K, DC, 0, 1e-4)
+      }
     }
+    # K = 4 without DC starts exactly on the two diagonals, where the rounding of the compiler decides which half-plane
+    # a frequency belongs to: compare the start values only, and the modes with random start values
+    angles = pi * (0:3) / 4
+    testthat::expect_equal(vmd(x, 500, 0, 4, FALSE, 0, 1e-4)$omega[1, , ], 0.25 * rbind(cos(angles), sin(angles)), tolerance = 1e-12)
+    set.seed(2)
+    start = vmd(x, 500, 0, 4, FALSE, 1, 1e-4)$omega[1, , ]
+    set.seed(2)
+    expect_same_vmd_2d(x, 500, 0, 4, FALSE, 1, 1e-4, omega_start = start)
     for (DC in c(FALSE, TRUE)) {
       set.seed(1)
       start = vmd(x, 500, 0, 3, DC, 1, 1e-4)$omega[1, , ]
