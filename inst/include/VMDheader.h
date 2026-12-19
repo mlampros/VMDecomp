@@ -185,23 +185,6 @@ namespace vmdR {
 
 
       /**
-       * drop the row of a cube and create a new matrix
-       * based on the columns and cube-slices
-       */
-
-      arma::cx_mat squeeze_row(arma::cx_cube x) {
-
-        arma::uword N_slices = x.n_slices;
-        arma::cx_mat y(N_slices, x.n_cols);
-
-        for (arma::uword s = 0; s < N_slices; s++) {
-          y.row(s) = x.slice(s).row(0);
-        }
-        return y.t();
-      }
-
-
-      /**
        * similar to the 'x' matrix of the matlab 'meshgrid' function  [ populating the matrices column-wise, is faster ]
        * Armadillo uses the "column-major ordering" which means read and write by column is faster than by row, see:
        * https://stackoverflow.com/a/53498100
@@ -253,6 +236,12 @@ namespace vmdR {
         bool flag_isfinite = signal.is_finite();
         if (!flag_isfinite) {
           Rcpp::stop("The input data includes missing values! You have to replace these missing values before using the 1-dimensional Variational Mode Decomposition function!");
+        }
+        if (std::isnan(tol)) {
+          Rcpp::stop("The 'tol' parameter must not be a missing value!");
+        }
+        if (K < 1) {
+          Rcpp::stop("The 'K' parameter must be at least 1!");
         }
 
         // Period and sampling frequency of input signal
@@ -311,9 +300,12 @@ namespace vmdR {
           f_hat_plus(s) = 0.0;
         }
 
-        // matrix keeping track of every iterant, could be discarded for mem
-        arma::uword len_freqs = freqs.n_elem;
-        arma::cx_cube u_hat_plus = arma::zeros<arma::cx_cube>(N, len_freqs, K);
+        // Only the frequencies >= 0 (the last 'T_div_two' values) are kept: 'f_hat_plus' is 0 for all others, therefore the modes
+        // and the dual variable too. Only the current iterate is kept (one column per mode), it is updated in place.
+        arma::uword len_half = T - T_div_two;
+        arma::vec freqs_half = freqs.subvec(T_div_two, T-1).t();
+        arma::cx_vec f_hat_half = f_hat_plus.subvec(T_div_two, T-1);
+        arma::cx_mat u_hat_plus = arma::zeros<arma::cx_mat>(len_half, K);
 
         // update omega_plus
         arma::mat omega_plus = switch_1D(init, N, K, fs);
@@ -324,12 +316,15 @@ namespace vmdR {
         }
 
         // start with empty dual variables
-        arma::cx_mat lambda_hat = arma::zeros<arma::cx_mat>(N, len_freqs);
+        arma::cx_vec lambda_hat = arma::zeros<arma::cx_vec>(len_half);
 
         // other inits
         double uDiff = tol + arma::datum::eps;                               // update step
         arma::uword n = 0;                                                   // loop counter
-        arma::cx_rowvec sum_uk = arma::zeros<arma::cx_rowvec>(len_freqs);    // accumulator
+        arma::cx_vec sum_uk = arma::zeros<arma::cx_vec>(len_half);           // accumulator (sum of all modes except for the current one)
+        arma::cx_vec u_hat_old(len_half);                                    // previous iterate of the current mode
+        arma::vec u_hat_denom(len_half);
+        arma::vec u_hat_power(len_half);
 
         if (verbose) {
           Rcpp::Rcout << "--------------------------------" << std::endl;
@@ -340,69 +335,39 @@ namespace vmdR {
         // Main loop for iterative updates
         while ((uDiff > tol) && (n < N - 1)) {                 // not converged and below iterations limit
 
-          // update first mode accumulator
-          int k = 0;
-          sum_uk = u_hat_plus.slice(K-1).row(n) + sum_uk - u_hat_plus.slice(0).row(n);
+          double uDiff_inner = arma::datum::eps;
 
-          // update spectrum of first mode through Wiener filter of residuals
-          arma::cx_rowvec u_hat_iter_1st = (f_hat_plus.t() - sum_uk - lambda_hat.row(n) / 2.0);      // .t() transpose the Col-vec to match the dimensions of the rowvec
-          arma::rowvec u_hat_iter_2nd = freqs - arma::as_scalar(omega_plus(n,k));
-          u_hat_iter_2nd = arma::pow(u_hat_iter_2nd, 2);
-          u_hat_iter_2nd = u_hat_iter_2nd * arma::as_scalar(Alpha(k));
-          u_hat_iter_2nd = u_hat_iter_2nd + 1.0;
+          for (arma::uword k = 0; k < K; k++) {
 
-          u_hat_plus.slice(k).row(n+1) = u_hat_iter_1st / u_hat_iter_2nd;
+            // accumulator: add the previous mode (for the first mode this is the last mode of the previous iteration), remove the current one
+            u_hat_old = u_hat_plus.col(k);
+            sum_uk = u_hat_plus.col(k == 0 ? K-1 : k-1) + sum_uk - u_hat_old;
 
-          if (!DC) {
-            arma::rowvec dc_iter = arma::abs(u_hat_plus.slice(k).row(n+1).subvec(T_div_two, T-1));
-            double dc_scalar_iter = arma::accu(arma::pow(dc_iter, 2));
-            double cross_pr_iter = arma::dot(freqs.subvec(T_div_two, T-1), arma::pow(dc_iter, 2));
-            omega_plus(n+1,k) = cross_pr_iter / dc_scalar_iter;
+            // update the spectrum of the mode through Wiener filter of residuals
+            u_hat_denom = arma::square(freqs_half - omega_plus(n,k)) * Alpha(k) + 1.0;
+            u_hat_plus.col(k) = (f_hat_half - sum_uk - lambda_hat / 2.0) / u_hat_denom;
+
+            // center frequencies (the first one is held at 0 if DC is TRUE)
+            if (k > 0 || !DC) {
+              u_hat_power = arma::square(arma::real(u_hat_plus.col(k))) + arma::square(arma::imag(u_hat_plus.col(k)));
+              double sum_power = arma::accu(u_hat_power);
+              // a mode with a power of 0 has no center frequency (0 / 0), it keeps the previous one
+              omega_plus(n+1,k) = (sum_power == 0.0) ? omega_plus(n,k) : arma::accu(freqs_half % u_hat_power) / sum_power;
+            }
+
+            // change of the mode in this iteration
+            u_hat_old -= u_hat_plus.col(k);
+            uDiff_inner += 1.0 / T * arma::accu(arma::square(arma::real(u_hat_old)) + arma::square(arma::imag(u_hat_old)));
           }
-
-          // update of any other mode
-          for (arma::uword k = 1; k < K; k++) {
-
-            // accumulator
-            sum_uk = u_hat_plus.slice(k-1).row(n+1) + sum_uk - u_hat_plus.slice(k).row(n);
-
-            // mode spectrum
-            arma::cx_rowvec u_hat_loop_1st = (f_hat_plus.t() - (sum_uk - lambda_hat.row(n) / 2.0));
-            arma::rowvec u_hat_loop_2nd = freqs - arma::as_scalar(omega_plus(n,k));
-            u_hat_loop_2nd = arma::pow(u_hat_loop_2nd, 2);
-            u_hat_loop_2nd = u_hat_loop_2nd * arma::as_scalar(Alpha(k));
-            u_hat_loop_2nd = u_hat_loop_2nd + 1.0;
-            u_hat_plus.slice(k).row(n+1) = u_hat_loop_1st / u_hat_loop_2nd;
-
-            // center frequencies
-            arma::rowvec dc_loop = arma::abs(u_hat_plus.slice(k).row(n+1).subvec(T_div_two, T-1));
-            double dc_scalar_loop = arma::accu(arma::pow(dc_loop, 2));
-            double cross_pr_loop = arma::dot(freqs.subvec(T_div_two, T-1), arma::pow(dc_loop, 2));
-            omega_plus(n+1,k) = cross_pr_loop / dc_scalar_loop;
-          }
-
-          arma::cx_cube dual_item = u_hat_plus.row(n+1);
-          dual_item = arma::sum(dual_item, 2);                     // returns an arma::cube
-          arma::cx_rowvec dual_vec = dual_item.slice(0).row(0);    // convert to rowvec
 
           // Dual ascent
-          lambda_hat.row(n+1) = lambda_hat.row(n) + tau * (dual_vec - f_hat_plus.t());
+          lambda_hat += tau * (arma::sum(u_hat_plus, 1) - f_hat_half);
 
           // loop counter
           n++;
 
           // converged yet?
-          arma::cx_double uDiff_inner = arma::datum::eps;
-
-          for (arma::uword z = 0; z < K; z++) {
-            arma::cx_rowvec rep_cx = u_hat_plus.slice(z).row(n) - u_hat_plus.slice(z).row(n-1);
-            arma::cx_rowvec rep_cx_conj = arma::conj(rep_cx);
-            arma::cx_double iter_cx = 1.0 / T * arma::dot(rep_cx, rep_cx_conj);
-            // arma::cx_double iter_cx = 1.0 / T * arma::accu(rep_cx % rep_cx_conj);      // alternative to dot-product
-            uDiff_inner += iter_cx;
-          }
-
-          uDiff = std::abs(uDiff_inner);
+          uDiff = uDiff_inner;
           if (verbose) {
             if (((n+1) % 10) == 0) {
               Rcpp::Rcout << "Iteration: " << n + 1 << "   uDiff: " << uDiff << std::endl;
@@ -423,18 +388,13 @@ namespace vmdR {
 
         arma::mat omega = omega_plus.rows(0,N);
 
-        // Signal reconstruction
-        arma::cx_cube u_hat_plus_subs = u_hat_plus.cols(T_div_two, T-1);
-        u_hat_plus_subs = u_hat_plus_subs.row(N-1);
-        arma::cx_mat u_hat_plus_sq = squeeze_row(u_hat_plus_subs);                // squeezed
-        arma::cx_mat u_hat_plus_sq_cnj = arma::conj(u_hat_plus_sq);               // conjugated squeezed
-
+        // Signal reconstruction (from the modes of the last iteration)
         arma::cx_mat u_hat = arma::zeros<arma::cx_mat>(T, K);
-        u_hat.rows(T_div_two, T-1) = u_hat_plus_sq;                               // overwrite lower part
+        u_hat.rows(T_div_two, T-1) = u_hat_plus;                                   // overwrite lower part
 
         arma::uvec non_contig_idx = arma::regspace<arma::uvec>(1, 1, T_div_two);
         non_contig_idx = arma::reverse(non_contig_idx);
-        u_hat.rows(non_contig_idx) = u_hat_plus_sq_cnj;                            // overwrite upper part
+        u_hat.rows(non_contig_idx) = arma::conj(u_hat_plus);                       // overwrite upper part
 
         u_hat.row(0) = arma::conj(u_hat.row(u_hat.n_rows - 1));                    // replace first with conj. last row
 
@@ -608,7 +568,7 @@ namespace vmdR {
 
           for (arma::uword z = 0; z < K; z++) {
             omegaDiff += arma::accu(arma::sum(arma::abs(arma::pow(omega.row(n) - omega.row(n-1), 2.0))));
-            uDiff_inner += arma::accu(arma::sum(1.0 / (Hx * Hy) * (u_hat.slice(k) - u_hat_old.slice(k)) % arma::conj((u_hat.slice(k) - u_hat_old.slice(k)))));
+            uDiff_inner += arma::accu(arma::sum(1.0 / (Hx * Hy) * (u_hat.slice(z) - u_hat_old.slice(z)) % arma::conj((u_hat.slice(z) - u_hat_old.slice(z)))));
           }
 
           uDiff = std::abs(uDiff_inner);
