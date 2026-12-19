@@ -350,7 +350,9 @@ namespace vmdR {
             // center frequencies (the first one is held at 0 if DC is TRUE)
             if (k > 0 || !DC) {
               u_hat_power = arma::square(arma::real(u_hat_plus.col(k))) + arma::square(arma::imag(u_hat_plus.col(k)));
-              omega_plus(n+1,k) = arma::accu(freqs_half % u_hat_power) / arma::accu(u_hat_power);
+              double sum_power = arma::accu(u_hat_power);
+              // a mode with a power of 0 has no center frequency (0 / 0), it keeps the previous one
+              omega_plus(n+1,k) = (sum_power == 0.0) ? omega_plus(n,k) : arma::accu(freqs_half % u_hat_power) / sum_power;
             }
 
             // change of the mode in this iteration
